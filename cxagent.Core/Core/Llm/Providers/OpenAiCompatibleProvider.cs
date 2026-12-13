@@ -194,8 +194,67 @@ internal class OpenAiCompatibleProvider : ILlmProvider, IModelCatalog, IModelCat
         {
             ReasoningDialect.OpenAi => Task.FromResult(OpenAiOptions),
             ReasoningDialect.OpenRouter => _caps.GetAsync(c => ProbeAsync("/models", ThinkingCapabilities.ParseOpenRouterModels, c), ct),
-            _ => _caps.GetAsync(c => ProbeAsync("/props", (json, _) => ThinkingCapabilities.ParseLlamaProps(json), c), ct),
+            _ => _caps.GetAsync(LlamaLevelsAsync, ct),
         };
+
+    /// <summary>
+    /// llama.cpp's levels: its template's switch from <c>/props</c>, and — for a template that reads
+    /// a <c>reasoning_effort</c> — each effort the server accepts. Off leads, from the switch; the
+    /// efforts replace on, which is only the template's own default effort under another name.
+    /// </summary>
+    private async Task<ThinkingOptions?> LlamaLevelsAsync(CancellationToken c)
+    {
+        var takesEffort = false;
+        var levels = await ProbeAsync("/props", (json, _) =>
+        {
+            takesEffort = ThinkingCapabilities.LlamaTemplateTakesEffort(json);
+            return ThinkingCapabilities.ParseLlamaProps(json);
+        }, c);
+        if (levels is not { Any: true } || !takesEffort) return levels;
+
+        var efforts = await AcceptedEffortsAsync(c);
+        return efforts.Count == 0 ? levels : new ThinkingOptions([ThinkingLevels.Off, .. efforts]);
+    }
+
+    /// <summary>
+    /// The efforts the server's template accepts, asked of <c>/apply-template</c> with exactly the
+    /// fields a request would send. Rendering is the only way to know: a template refuses a value it
+    /// does not take by raising, which the server answers 500 — so any refusal, a missing route
+    /// included, means "not this one", and a server that cannot be asked keeps off and on.
+    /// </summary>
+    private async Task<List<string>> AcceptedEffortsAsync(CancellationToken c)
+    {
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(c);
+        cts.CancelAfter(ThinkingCapabilities.Timeout);
+        var root = _baseUrl.EndsWith("/v1", StringComparison.OrdinalIgnoreCase) ? _baseUrl[..^3] : _baseUrl;
+
+        async Task<bool> Accepts(string effort)
+        {
+            var body = new JsonObject
+            {
+                ["messages"] = new JsonArray(new JsonObject { ["role"] = "user", ["content"] = "hi" }),
+                ["chat_template_kwargs"] = LlamaEffortKwargs(effort),
+            };
+            using var req = new HttpRequestMessage(HttpMethod.Post, $"{root}/apply-template")
+            {
+                Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json"),
+            };
+            Authorize(req);
+            using var resp = await _client.SendAsync(req, cts.Token).ConfigureAwait(false);
+            return resp.IsSuccessStatusCode;
+        }
+
+        var candidates = ThinkingCapabilities.LlamaEffortCandidates;
+        var accepted = await Task.WhenAll(candidates.Select(Accepts)).ConfigureAwait(false);
+        return [.. candidates.Where((_, i) => accepted[i])];
+    }
+
+    /// <summary>
+    /// An effort with thinking on. Both, because a server can default <c>enable_thinking</c> either
+    /// way, and a template may refuse an effort that contradicts it.
+    /// </summary>
+    private static JsonObject LlamaEffortKwargs(string effort) =>
+        new() { ["enable_thinking"] = true, ["reasoning_effort"] = effort };
 
     private ThinkingOptions OpenAiOptions => _options.Reasoning
         ? new ThinkingOptions([ThinkingLevels.Minimal, ThinkingLevels.Low, ThinkingLevels.Medium, ThinkingLevels.High])
@@ -254,7 +313,7 @@ internal class OpenAiCompatibleProvider : ILlmProvider, IModelCatalog, IModelCat
             {
                 ThinkingLevels.Off => new JsonObject { ["chat_template_kwargs"] = new JsonObject { ["enable_thinking"] = false } },
                 ThinkingLevels.On => new JsonObject { ["chat_template_kwargs"] = new JsonObject { ["enable_thinking"] = true } },
-                _ => null,
+                _ => new JsonObject { ["chat_template_kwargs"] = LlamaEffortKwargs(level) },
             },
         };
     }

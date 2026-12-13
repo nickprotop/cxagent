@@ -98,7 +98,7 @@ in cxagent:
 | `anthropic`, a model that accepts adaptive thinking | `low` `medium` `high` `xhigh` `max` as the model offers them, and `off` where it accepts that | `output_config.effort`; `off` is `thinking: {type: "disabled"}` |
 | `openai-compatible` at `openrouter.ai` | the model's own, from OpenRouter's model list: its effort levels (`minimal` to `xhigh`) and `off`, or `off` `on` for a model with a switch but no efforts | `reasoning: {effort}`; `off` is `{effort: "none"}`, `on` is `{enabled: true}` |
 | `openai-compatible` at `api.openai.com`, with `"reasoning": true` | `minimal` `low` `medium` `high` | `reasoning_effort` |
-| `openai-compatible`, a llama.cpp server whose chat template takes `enable_thinking` | `off` `on` | `chat_template_kwargs.enable_thinking` |
+| `openai-compatible`, a llama.cpp server whose chat template takes `enable_thinking` | `off` `on`; for a template that also reads `reasoning_effort`, `off` and each effort the server accepts (asked of its `/apply-template`), such as `low` `high` `xhigh` | `chat_template_kwargs`: `enable_thinking`, and with an effort `reasoning_effort` beside `enable_thinking: true` |
 | anything else | none — the model's own behaviour | nothing |
 
 Unset, nothing is sent and the model decides. A level the model does not offer is said once and the

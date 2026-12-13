@@ -96,8 +96,9 @@ internal static class ThinkingCapabilities
     }
 
     /// <summary>
-    /// Whether a llama.cpp server's chat template takes <c>enable_thinking</c> — the one per-request
-    /// switch it honours (measured: effort and budget fields are ignored per request).
+    /// Whether a llama.cpp server's chat template takes <c>enable_thinking</c>. The server honours no
+    /// effort or budget field of its own per request (measured); a level reaches the model only as a
+    /// variable the template reads, through <c>chat_template_kwargs</c>.
     /// </summary>
     /// <param name="json">The <c>/props</c> response body.</param>
     public static ThinkingOptions? ParseLlamaProps(string json)
@@ -112,6 +113,31 @@ internal static class ThinkingCapabilities
                 : ThinkingOptions.None("this server's chat template has no thinking switch");
         }
         catch (JsonException) { return null; }
+    }
+
+    /// <summary>
+    /// The effort names a llama.cpp template may take through <c>reasoning_effort</c>, in offering
+    /// order. Every Known level but off and on: off is the template's own switch, and on is what
+    /// the template does when no effort is named.
+    /// </summary>
+    public static readonly IReadOnlyList<string> LlamaEffortCandidates =
+        [.. ThinkingLevels.Known.Where(l => l is not (ThinkingLevels.Off or ThinkingLevels.On))];
+
+    /// <summary>
+    /// Whether a llama.cpp template reads a <c>reasoning_effort</c> variable. Only that it reads one:
+    /// which values it takes is the server's to say, asked per level through <c>/apply-template</c>,
+    /// because a template refuses an unknown value however it spells its list.
+    /// </summary>
+    /// <param name="json">The <c>/props</c> response body.</param>
+    public static bool LlamaTemplateTakesEffort(string json)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            return doc.RootElement.TryGetProperty("chat_template", out var t) && t.ValueKind == JsonValueKind.String
+                && t.GetString()!.Contains("reasoning_effort", StringComparison.Ordinal);
+        }
+        catch (JsonException) { return false; }
     }
 }
 

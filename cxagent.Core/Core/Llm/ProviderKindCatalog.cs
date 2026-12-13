@@ -25,7 +25,7 @@ public static class ProviderKindCatalog
     /// The cards a new provider starts from, in the order the gallery shows them: the hosted services
     /// people name first, then the local servers, then the general case. OpenAI and llama.cpp have cards
     /// of their own although both are openai-compatible, because cxagent treats each specially — OpenAI
-    /// cannot be asked which models reason, and llama.cpp's thinking switch comes from its chat template —
+    /// cannot be asked which models reason, and llama.cpp's thinking levels come from its chat template —
     /// and a card is where that is said.
     /// </summary>
     public static IReadOnlyList<ProviderPreset> Presets { get; } = new[]

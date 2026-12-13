@@ -348,7 +348,7 @@ public sealed class ProvidersTab
         // GROUPED BY WHAT THEY ARE ABOUT — where it connects, what it runs, what it is for — each a panel,
         // with what is set once, if ever, folded below.
         if (_addingFrom?.Id == "llamacpp")
-            _detail.AddControl(new MarkupControl([$"[{ColorScheme.MutedMarkup}]Thinking on/off is read from the server's chat template once it answers.[/]", ""]) { Wrap = true });
+            _detail.AddControl(new MarkupControl([$"[{ColorScheme.MutedMarkup}]Thinking levels are read from the server's chat template once it answers: off and on, or the efforts it takes.[/]", ""]) { Wrap = true });
 
         var connection = new FieldGrid();
         if (draft.IsNew)

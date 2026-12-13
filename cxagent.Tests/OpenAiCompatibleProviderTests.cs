@@ -628,6 +628,60 @@ public class OpenAiCompatibleProviderTests : IDisposable
         Assert.NotNull(p.KnownThinkingOptions);
     }
 
+    // ---- llama.cpp effort levels ------------------------------------------------------------------
+
+    private const string EffortTemplate =
+        """{"chat_template":"{% if enable_thinking %}{% endif %}{% if reasoning_effort not in ('xhigh','high','low','off') %}{{ raise_exception('no') }}{% endif %}"}""";
+
+    /// <summary>A template that accepts low, high and xhigh, refusing any other effort the way a raise does: a 500.</summary>
+    private void ServeEfforts(params string[] accepted) =>
+        _srv.RouteByBody("/apply-template", body =>
+        {
+            var effort = (string?)JsonNode.Parse(body)!["chat_template_kwargs"]?["reasoning_effort"];
+            return accepted.Contains(effort) ? (200, """{"prompt":"p"}""") : (500, """{"error":{"code":500}}""");
+        });
+
+    [Fact]
+    public async Task ATemplateTakingAnEffort_OffersTheLevelsTheServerAccepts()
+    {
+        _srv.Route("/props", 200, EffortTemplate);
+        ServeEfforts("low", "high", "xhigh");
+        Assert.Equal(["off", "low", "high", "xhigh"], (await ((IThinkingProvider)Make()).GetThinkingOptionsAsync()).Levels);
+    }
+
+    /// <summary>A server without /apply-template still has its switch: off and on, as before.</summary>
+    [Fact]
+    public async Task ATemplateTakingAnEffort_OnAServerThatCannotBeAsked_OffersOffAndOn()
+    {
+        _srv.Route("/props", 200, EffortTemplate);
+        Assert.Equal(["off", "on"], (await ((IThinkingProvider)Make()).GetThinkingOptionsAsync()).Levels);
+    }
+
+    [Fact]
+    public async Task AnEffortLevel_SendsItWithThinkingOn()
+    {
+        _srv.Route("/props", 200, EffortTemplate);
+        ServeEfforts("low", "high", "xhigh");
+        _srv.EnqueueJson(200, ChatOk);
+        await ((OpenAiCompatibleProvider)Make().WithThinking("xhigh")).ChatAsync(Msgs(), null, CancellationToken.None);
+        var kwargs = JsonNode.Parse(_srv.LastRequestBody!)!["chat_template_kwargs"]!;
+        Assert.True((bool)kwargs["enable_thinking"]!);
+        Assert.Equal("xhigh", (string?)kwargs["reasoning_effort"]);
+    }
+
+    /// <summary>Off is the template's switch, never an effort: this template refuses off with thinking on.</summary>
+    [Fact]
+    public async Task OffOnAnEffortTemplate_SendsOnlyTheSwitch()
+    {
+        _srv.Route("/props", 200, EffortTemplate);
+        ServeEfforts("low", "high", "xhigh");
+        _srv.EnqueueJson(200, ChatOk);
+        await ((OpenAiCompatibleProvider)Make().WithThinking("off")).ChatAsync(Msgs(), null, CancellationToken.None);
+        var kwargs = JsonNode.Parse(_srv.LastRequestBody!)!["chat_template_kwargs"]!;
+        Assert.False((bool)kwargs["enable_thinking"]!);
+        Assert.Null(kwargs["reasoning_effort"]);
+    }
+
     private OpenAiCompatibleProvider MakeDialect(ReasoningDialect dialect, string? level, bool reasoning = false) =>
         new(new OpenAiProviderOptions
         {
