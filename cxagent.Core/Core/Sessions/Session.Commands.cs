@@ -129,32 +129,6 @@ public sealed partial class Session
     public void SaveNow() => Host?.SaveSettings();
 
     /// <summary>
-    /// Says what this process has spent, over the window <paramref name="arguments"/> asks for.
-    ///
-    /// <para>THE STORE IS THE MANAGER'S, so it is passed rather than held: usage outlives any one
-    /// session and a session that owned it would be claiming a total it did not earn alone.</para>
-    ///
-    /// <para>REPORTED, NEVER CLEARED HERE. Clearing needs a confirmation, and a confirmation needs
-    /// somebody to ask — see the registry, where a front end overrides this command with one that
-    /// can.</para>
-    /// </summary>
-    /// <summary>
-    /// Lists the sessions in this folder, and restores one when asked.
-    ///
-    /// <para>THE SESSION SCOPES IT. Every row is filtered by <see cref="WorkingDirectory"/> unless
-    /// the user says <c>all</c> — which is why this is a session's answer rather than the manager's,
-    /// even though the manager owns the store. The composition root did this by capturing both and
-    /// reaching across.</para>
-    ///
-    /// <para>"all" IS READ BEFORE THE DECISION, because it changes which rows EXIST rather than what
-    /// is done with them — and <c>resume 3</c> has to mean the row the user is looking at. Reading it
-    /// afterwards would renumber the list under the number they just typed.</para>
-    ///
-    /// <para>REPORTED, NEVER SWALLOWED. An empty list from a locked database says "you have no
-    /// earlier sessions", which is a lie a user cannot detect — the same reason
-    /// <see cref="SayUsage"/> reports its own read failures.</para>
-    /// </summary>
-    /// <summary>
     /// What <c>/sessions delete</c> asks before it deletes, or why it cannot — the session named the way
     /// <c>/sessions resume</c> names one: its number in this folder's list, or its id.
     /// </summary>
@@ -180,6 +154,22 @@ public sealed partial class Session
         return CommandStatus.Reported;
     }
 
+    /// <summary>
+    /// Lists the sessions in this folder, and restores one when asked.
+    ///
+    /// <para>THE SESSION SCOPES IT. Every row is filtered by <see cref="WorkingDirectory"/> unless
+    /// the user says <c>all</c> — which is why this is a session's answer rather than the manager's,
+    /// even though the manager owns the store. The composition root did this by capturing both and
+    /// reaching across.</para>
+    ///
+    /// <para>"all" IS READ BEFORE THE DECISION, because it changes which rows EXIST rather than what
+    /// is done with them — and <c>resume 3</c> has to mean the row the user is looking at. Reading it
+    /// afterwards would renumber the list under the number they just typed.</para>
+    ///
+    /// <para>REPORTED, NEVER SWALLOWED. An empty list from a locked database says "you have no
+    /// earlier sessions", which is a lie a user cannot detect — the same reason
+    /// <see cref="SayUsage"/> reports its own read failures.</para>
+    /// </summary>
     public CommandStatus ListSessions(string arguments)
     {
         // THE STORE AND THE MANAGER ARE THIS SESSION'S OWN. They were parameters, which meant a
@@ -280,6 +270,16 @@ public sealed partial class Session
         Say(new Message("This session cannot restore an earlier conversation — nothing here can rebuild "
           + "it. Use --resume at startup instead.", Severity.Warning));
 
+    /// <summary>
+    /// Says what this process has spent, over the window <paramref name="arguments"/> asks for.
+    ///
+    /// <para>THE STORE IS THE MANAGER'S, so it is passed rather than held: usage outlives any one
+    /// session and a session that owned it would be claiming a total it did not earn alone.</para>
+    ///
+    /// <para>REPORTED, NEVER CLEARED HERE. Clearing needs a confirmation, and a confirmation needs
+    /// somebody to ask — see the registry, where a front end overrides this command with one that
+    /// can.</para>
+    /// </summary>
     public CommandStatus SayUsage(string arguments)
     {
         if (Services?.History is not { } history)

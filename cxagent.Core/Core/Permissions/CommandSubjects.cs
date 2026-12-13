@@ -492,7 +492,7 @@ internal sealed record CommandSubjects
     private sealed record ClassifyInto(string Folder, List<string> Paths, List<string> Tokens, List<string> Unexamined);
 
     /// <summary>
-    /// Every token of <paramref name="command"/> that refers to a path relative to <paramref name="from"/> (and an
+    /// Every token of <paramref name="segments"/> that refers to a path relative to <paramref name="from"/> (and an
     /// absolute one with a <c>..</c>), joined onto it — the population the boundary is held to beyond the paths
     /// <see cref="Classify"/> found.
     ///

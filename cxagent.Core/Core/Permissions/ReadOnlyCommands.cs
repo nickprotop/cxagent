@@ -42,19 +42,6 @@ internal static partial class ReadOnlyCommands
     };
 
     /// <summary>
-    /// Characters that let one command become several, or write somewhere.
-    ///
-    /// <para>THIS IS THE REAL GUARD. The verb list is worthless without it: `cat x; rm -rf /` starts
-    /// with a safe verb, and `grep foo > /etc/passwd` writes with one. Anything that chains,
-    /// substitutes or redirects disqualifies the whole command — including backticks and `$(`, which
-    /// run a program whose name we never see.</para>
-    ///
-    /// <para>A PIPE IS NOT ON THIS LIST because it is checked rather than refused: see
-    /// <see cref="IsPipeOfReads"/>. Everything here still disqualifies the whole line, and `||` and `|&amp;`
-    /// with it — the first leaves an empty stage, the second is caught by its `&amp;`.</para>
-    /// </summary>
-
-    /// <summary>
     /// True when this command reads and nothing more.
     /// </summary>
     /// <remarks>

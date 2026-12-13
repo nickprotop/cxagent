@@ -853,7 +853,7 @@ public sealed partial class ColleagueDesk : IDisposable
         && string.Equals(agent.ModelId, choice.Provider.ModelId, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Where a worker runs, as a person names it — <c>entry:model</c>.</summary>
-    private static string LabelOf(SubAgent agent) => agent.Instance is { Length: > 0 } i ? $"{i}:{agent.ModelId}" : agent.ModelId;
+    private static string LabelOf(SubAgent agent) => agent.Instance is { Length: > 0 } i ? $"{i}:{agent.ModelId}" : agent.ModelId ?? "";
 
     /// <summary>The divider an ask's tab shows where a fresh ask begins.</summary>
     public static string FreshLine(long version) => $"— a fresh ask, from what it has learned (v{version}) —";

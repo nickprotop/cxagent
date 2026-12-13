@@ -215,6 +215,8 @@ public sealed partial class Session
     /// <see cref="CancelTurn"/> — it cannot be read here, after the cancel has unwound it.</param>
     /// <param name="held">The held command, taken before the cancel for the same reason: the cancel
     /// exit would otherwise drop it as "not run" before it could be handed back.</param>
+    /// <param name="by">Who cancelled, as <see cref="CancelTurn"/> took it: the text goes back to that front end's
+    /// composer only.</param>
     private void HandBack(string? expanding, string? held, string? by)
     {
         // THE WHOLE QUEUE, NOT ONLY ITS TEXT: what it showed and what it carried go with it, or they wait

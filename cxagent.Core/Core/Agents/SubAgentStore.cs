@@ -294,7 +294,7 @@ public sealed class SubAgentStore
     private readonly ConcurrentDictionary<string, byte> _conversations = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// Where a send from an agent to <paramref name="name"/> — a worker that keeps its conversation with the user — goes
+    /// Where a send from an agent to the handle it is given — a worker that keeps its conversation with the user — goes
     /// instead: the handle of the worker that answers asks for the same origin, brought in if need be, or null to send as
     /// addressed. Only the user's own sends reach a conversation.
     /// </summary>

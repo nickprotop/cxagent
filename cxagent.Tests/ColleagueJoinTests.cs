@@ -63,7 +63,7 @@ public sealed class ColleagueJoinTests : IDisposable
         var kept = session.SubAgents.Find("charting")!;
         Assert.Equal("colleague:Charting", session.SubAgents.OriginOf("charting"));
         Assert.Contains("You are Charting", kept.Agent.Agent.Setup.Brief.CallerContext);
-        Assert.Empty(kept.Agent.Agent.Context.Messages.Where(m => m.Role != "system"));
+        Assert.DoesNotContain(kept.Agent.Agent.Context.Messages, m => m.Role != "system");
     }
 
     [Fact]

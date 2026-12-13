@@ -133,7 +133,7 @@ public sealed class WebAssetsTests
     public void A_loose_numbered_list_is_one_list()
     {
         var html = Render("1. first\n\n2. second\n\n3. third");
-        Assert.Equal(1, Regex.Matches(html, "<ol").Count);
+        Assert.Single(Regex.Matches(html, "<ol"));
         Assert.Equal(3, Regex.Matches(html, "<li>").Count);
     }
 
