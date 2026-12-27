@@ -32,9 +32,10 @@ fi
 # line of the user's own that also names ~/.local/bin (pipx adds one) is kept. Rewritten through a temp file with
 # POSIX grep, not `sed -i`, whose in-place flag differs between GNU and macOS; `cat >` keeps the file's own
 # permissions, and a link stays a link.
+# Other programs share this directory, so the line stays while any of them is still there.
 LINE="export PATH=\"$INSTALL_DIR:\$PATH\""
 for RC in "$HOME/.bashrc" "$HOME/.zshrc"; do
-    if [ -f "$RC" ] && grep -qxF "$LINE" "$RC" 2>/dev/null; then
+    if [ -z "$(ls -A "$INSTALL_DIR" 2>/dev/null)" ] && [ -f "$RC" ] && grep -qxF "$LINE" "$RC" 2>/dev/null; then
         TMP=$(mktemp) || continue
         grep -vxF "$LINE" "$RC" > "$TMP"
         cat "$TMP" > "$RC"
